@@ -1,5 +1,6 @@
 <script setup>
-import { markRaw, ref } from 'vue'
+import { defineAsyncComponent, markRaw, onBeforeUnmount, onMounted, ref } from 'vue'
+const About = defineAsyncComponent(() => import('./About.vue'))
 import JsonFormatter from './tools/JsonFormatter.vue'
 import Base64Tool from './tools/Base64Tool.vue'
 import UrlCodec from './tools/UrlCodec.vue'
@@ -25,19 +26,45 @@ const tools = [
 ]
 
 const current = ref(tools[0])
+
+const route = ref(location.hash.slice(1) || 'home')
+
+function onHashChange() {
+  route.value = location.hash.slice(1) || 'home'
+}
+
+onMounted(() => window.addEventListener('hashchange', onHashChange))
+onBeforeUnmount(() => window.removeEventListener('hashchange', onHashChange))
+
+function goAbout() {
+  location.hash = '#about'
+}
+
+function goHome() {
+  location.hash = '#home'
+}
 </script>
 
 <template>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo">⚡</span>
-      <span>DevBox</span>
-      <span class="tag">Cloudflare Pages</span>
-    </div>
-    <span class="hint">纯前端运行 · 无服务端依赖</span>
-  </header>
+  <About v-if="route === 'about'" @back="goHome" />
 
-  <main class="layout">
+  <template v-else>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">⚡</span>
+        <span>DevBox</span>
+        <span class="tag">Cloudflare Pages</span>
+      </div>
+      <div class="row">
+        <span class="hint">纯前端运行 · 无服务端依赖</span>
+        <button class="about-btn" @click="goAbout">
+          <span class="mini-avatar">D</span>
+          个人介绍
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
     <nav class="sidebar">
       <button
         v-for="tool in tools"
@@ -59,9 +86,10 @@ const current = ref(tools[0])
       <p class="muted">{{ current.desc }}</p>
       <component :is="current.comp" />
     </section>
-  </main>
+    </main>
 
-  <footer class="footer">DevBox · 由 Vite + Vue 驱动，部署于 Cloudflare Pages</footer>
+    <footer class="footer">DevBox · 由 Vite + Vue 驱动，部署于 Cloudflare Pages</footer>
+  </template>
 </template>
 
 <style scoped>
@@ -88,6 +116,36 @@ const current = ref(tools[0])
 
 .logo {
   font-size: 22px;
+}
+
+.about-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: var(--accent-soft);
+  border-color: rgba(108, 140, 255, 0.4);
+  color: var(--accent);
+}
+
+.about-btn:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(108, 140, 255, 0.35);
+}
+
+.mini-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b0e14;
+  background: linear-gradient(135deg, #6c8cff, #ff6ec7);
 }
 
 .layout {
